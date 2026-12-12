@@ -1,0 +1,279 @@
+---
+// Portada de cada línea, en dos piezas:
+//  · .stage: la foto, su versión desenfocada, el velo y el grano. Con movimiento
+//    (html.js-motion) queda sticky durante todo el capítulo: es el fondo opaco
+//    sobre el que sube el contenido. Sin movimiento es una portada normal.
+//  · .cover: la interfaz (retícula, esquinas, etiqueta, nombre), encima del stage.
+// Las animaciones (velo, wipe) están en src/scripts/motion.ts.
+import { Image } from 'astro:assets';
+import CoverPicture from './CoverPicture.astro';
+import CtaWhatsApp from './CtaWhatsApp.astro';
+import type { Linea } from '../data/lineas';
+import { portada as getPortada, logoTimaran } from '../data/imagenes';
+import { site } from '../data/site';
+
+interface Props {
+  linea: Linea;
+}
+
+const { linea } = Astro.props;
+const portada = getPortada(linea.id);
+const headingId = `${linea.id}-titulo`;
+---
+
+<div class="stage" data-stage aria-hidden="true">
+  <div class="stage__media" data-stage-media>
+    <CoverPicture src={portada.src} movil={portada.movil} pos={portada.pos} class="stage__img" />
+    <!-- Ya desenfocada: el velo hace crossfade hacia ella (sin animar filter) -->
+    <CoverPicture src={portada.blur} movil={portada.movilBlur} pos={portada.pos} class="stage__img cover-blur" />
+    <div class="cover__shade"></div>
+    <div class="stage__veil" data-stage-veil></div>
+    <!-- Segundo velo: entra al final, cuando el contenido sube encima (contraste AA) -->
+    <div class="stage__veil" data-stage-deep></div>
+    <div class="stage__grain" data-stage-grain></div>
+  </div>
+</div>
+
+<header class="cover" data-cover>
+
+  <div class="cover__vline" aria-hidden="true"></div>
+
+  <div class="cover__top">
+    <Image src={logoTimaran} alt={site.marca} width={96} densities={[1, 2]} class="cover__logo" />
+    <span class="meta">©{site.anio}</span>
+  </div>
+
+  <div class="cover__title" data-cover-fade>
+    <p class="meta cover__label">
+      Línea <span class="num accent">{linea.numero}</span>
+      <span class="muted"> · {linea.categoria}</span>
+    </p>
+    <h2 id={headingId} class="cover__name">{linea.portada.titulo}</h2>
+  </div>
+
+  <div class="cover__rule" aria-hidden="true">
+    <span class="cover__cross"></span>
+  </div>
+
+  <p class="cover__desc" data-cover-fade>{linea.portada.descripcion[0]}</p>
+
+  <div class="cover__bottom">
+    <span class="meta cover__id">Línea {linea.numero} · {linea.nombre}</span>
+    <span class="meta cover__lema">{site.lema}</span>
+    <CtaWhatsApp texto={linea.whatsapp} variant="text" label="Cotizar" />
+  </div>
+</header>
+
+<style>
+  .stage {
+    position: relative;
+    z-index: 0;
+    block-size: var(--cover-h);
+    overflow: clip;
+    background: var(--color-bg);
+  }
+  :global(.js-motion) .stage {
+    position: sticky;
+    inset-block-start: 0;
+  }
+  .stage__media {
+    position: absolute;
+    inset: 0;
+  }
+  .stage__veil,
+  .stage__grain {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .stage__veil {
+    background: var(--veil);
+  }
+  .stage__grain {
+    background-image: url('/grain.svg');
+    background-size: 240px;
+  }
+  /* Sin movimiento: la portada se muestra quieta con el velo ya aplicado */
+  :global(.reduced-motion) .stage__veil,
+  :global(.reduced-motion) .stage :global(.cover-blur) {
+    opacity: 1;
+  }
+  :global(.reduced-motion) .stage__grain {
+    opacity: var(--grain-veil);
+  }
+
+  .cover {
+    /* x de la línea vertical: 1 col de 4 (móvil), 2 de 8, 4 de 12 */
+    --vx: calc(var(--grid-margin) + (100% - 2 * var(--grid-margin)) / 4);
+    --pad: var(--grid-margin);
+
+    position: relative;
+    display: grid;
+    grid-template-columns: 100%;
+    grid-template-rows: auto 1fr auto auto auto auto;
+    grid-template-areas:
+      'top'
+      'space'
+      'rule'
+      'title'
+      'desc'
+      'bottom';
+    min-block-size: var(--cover-h);
+    /* Se monta sobre el stage, que ocupa el mismo alto justo antes */
+    margin-block-start: calc(var(--cover-h) * -1);
+    z-index: 1;
+    overflow: clip;
+    isolation: isolate;
+  }
+
+  @media (min-width: 64em) {
+    .cover {
+      --vx: calc(var(--grid-margin) + (100% - 2 * var(--grid-margin)) / 3);
+      grid-template-areas:
+        'top'
+        'space'
+        'title'
+        'rule'
+        'desc'
+        'bottom';
+    }
+  }
+
+  :global(.cover-blur) {
+    opacity: 0;
+  }
+
+  .cover__shade {
+    position: absolute;
+    inset: 0;
+    /* Contraste AA del texto sobre la foto: velo inferior y superior */
+    background:
+      linear-gradient(to top, var(--color-bg) 0%, var(--veil) 30%, transparent 60%),
+      linear-gradient(to bottom, var(--veil) 0%, transparent 22%);
+    pointer-events: none;
+  }
+
+  .cover__vline,
+  .cover__top,
+  .cover__title,
+  .cover__rule,
+  .cover__desc,
+  .cover__bottom {
+    position: relative;
+    z-index: var(--z-cover-ui);
+  }
+
+  /* Retícula ------------------------------------------------------- */
+  .cover__vline {
+    grid-column: 1;
+    grid-row: top-start / rule-start;
+    justify-self: start;
+    inline-size: var(--hairline);
+    margin-inline-start: var(--vx);
+    background: var(--color-line);
+  }
+  @media (min-width: 64em) {
+    .cover__vline {
+      grid-row: 1 / -1;
+    }
+  }
+
+  .cover__rule {
+    grid-area: rule;
+    block-size: var(--hairline);
+    background: var(--color-line);
+    margin-block: var(--space-5);
+  }
+  .cover__cross {
+    position: absolute;
+    inset-inline-start: calc(var(--vx) - var(--space-3) + var(--hairline) / 2);
+    inset-block-start: calc(var(--space-3) * -1);
+    inline-size: var(--space-5);
+    block-size: var(--space-5);
+    background:
+      linear-gradient(var(--color-fg), var(--color-fg)) center / var(--hairline) 100% no-repeat,
+      linear-gradient(var(--color-fg), var(--color-fg)) center / 100% var(--hairline) no-repeat;
+    opacity: 0.7;
+  }
+
+  /* Esquinas ------------------------------------------------------- */
+  .cover__top,
+  .cover__bottom {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding-inline: var(--pad);
+  }
+  .cover__top {
+    grid-area: top;
+    padding-block-start: max(var(--space-5), env(safe-area-inset-top, 0px));
+  }
+  .cover__logo {
+    inline-size: 4.5rem;
+    block-size: auto;
+  }
+  .cover__bottom {
+    grid-area: bottom;
+    padding-block: var(--space-4) calc(var(--bar-h) + var(--space-4) + env(safe-area-inset-bottom, 0px));
+  }
+  /* Móvil: la etiqueta sobre el título ya dice la línea; abajo va el lema */
+  .cover__id {
+    display: none;
+  }
+  @media (min-width: 40em) {
+    .cover__id {
+      display: inline;
+    }
+    .cover__lema {
+      color: var(--color-muted);
+    }
+  }
+
+  /* Título y descripción ------------------------------------------ */
+  .cover__title {
+    grid-area: title;
+    padding-inline: var(--pad);
+  }
+  .cover__desc {
+    display: none; /* móvil: la descripción abre el bloque "La colección" */
+    grid-area: desc;
+    padding-inline: var(--pad);
+    max-inline-size: calc(var(--measure) + 2 * var(--pad));
+    color: var(--color-fg);
+    text-wrap: pretty;
+  }
+  @media (min-width: 40em) {
+    .cover__desc {
+      display: block;
+    }
+  }
+  @media (min-width: 64em) {
+    .cover__title,
+    .cover__desc {
+      padding-inline-start: calc(var(--vx) + var(--space-6));
+    }
+    .cover__desc {
+      max-inline-size: calc(var(--vx) + var(--space-6) + 52ch);
+    }
+  }
+
+  .cover__label {
+    margin-block-end: var(--space-3);
+  }
+  .cover__name {
+    font-size: var(--fs-h1);
+    font-weight: var(--fw-light);
+    letter-spacing: var(--tracking-display);
+    line-height: var(--lh-display);
+    text-wrap: balance;
+  }
+
+  .accent {
+    color: var(--color-accent);
+  }
+  .muted {
+    color: var(--color-muted);
+  }
+</style>

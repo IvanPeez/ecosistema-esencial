@@ -1,0 +1,54 @@
+---
+import Base from '../layouts/Base.astro';
+import Intro from '../components/Intro.astro';
+import LineChapter from '../components/LineChapter.astro';
+import ChapterIndex from '../components/ChapterIndex.astro';
+import Cierre from '../components/Cierre.astro';
+import { lineas } from '../data/lineas';
+import { getImage } from 'astro:assets';
+import { intro } from '../data/imagenes';
+
+// LCP: la foto de la intro. Preload del AVIF con el mismo srcset que el <picture>.
+const lcpWidths = [750, 1080, 1600, 2400, 3200].filter((w) => w < intro.cala.width);
+lcpWidths.push(Math.min(intro.cala.width, 3200));
+const lcp = await getImage({ src: intro.cala, widths: lcpWidths, format: 'avif', quality: 92 });
+---
+
+<Base>
+  <link
+    slot="head"
+    rel="preload"
+    as="image"
+    type="image/avif"
+    imagesrcset={lcp.srcSet.attribute}
+    imagesizes="100vw"
+    fetchpriority="high"
+  />
+  <a class="skip meta" href="#difusores">Ir a las líneas</a>
+  <main>
+    <Intro />
+    {lineas.map((l) => <LineChapter linea={l} />)}
+  </main>
+  <Cierre />
+  <ChapterIndex />
+</Base>
+
+<script>
+  import '../scripts/motion';
+</script>
+
+<style>
+  .skip {
+    position: fixed;
+    inset-block-start: var(--space-3);
+    inset-inline-start: var(--space-3);
+    z-index: calc(var(--z-grain) + 1);
+    padding: var(--space-3) var(--space-4);
+    background: var(--color-accent);
+    color: var(--color-bg);
+    transform: translateY(-200%);
+  }
+  .skip:focus-visible {
+    transform: none;
+  }
+</style>

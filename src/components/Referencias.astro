@@ -1,0 +1,308 @@
+---
+// Carrusel de referencias/fragancias. Base: scroll-snap nativo (móvil, tablet,
+// sin JS y con movimiento reducido). En desktop, src/scripts/motion.ts lo pinnea
+// (scroll vertical → horizontal) y marca la raíz con data-pinned; entonces los
+// botones emiten "carousel:go" y motion.ts mueve la página.
+import { Picture } from 'astro:assets';
+import type { Referencia } from '../data/lineas';
+import { refImagen } from '../data/imagenes';
+
+interface Props {
+  id: string;
+  lineaId: string;
+  referencias: Referencia[];
+  nombreLinea: string;
+}
+
+const { id, lineaId, referencias, nombreLinea } = Astro.props;
+const total = referencias.length;
+const trackId = `${id}-refs`;
+---
+
+<div class="refs" data-carousel aria-roledescription="carrusel" role="region" aria-label={`Fragancias de la línea ${nombreLinea}`}>
+  <div class="refs__controls">
+    <p class="meta muted refs__count" aria-hidden="true">
+      <span class="num" data-current>01</span> / <span class="num">{String(total).padStart(2, '0')}</span>
+    </p>
+    <div class="refs__buttons">
+      <button type="button" class="refs__btn" data-direction="previous" aria-controls={trackId}>
+        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.25"></path></svg>
+        <span class="visually-hidden">Fragancia anterior</span>
+      </button>
+      <button type="button" class="refs__btn" data-direction="next" aria-controls={trackId}>
+        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.25"></path></svg>
+        <span class="visually-hidden">Fragancia siguiente</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Patrón de carrusel accesible: la pista es un grupo y cada tarjeta un grupo
+       "fragancia" (no <ul>/<li>: role=group no está permitido en un li) -->
+  <div class="refs__track" data-lenis-prevent-horizontal id={trackId} tabindex="0" role="group" aria-label="Fragancias">
+    {
+      referencias.map((r, i) => (
+        <div class="ref" role="group" aria-roledescription="fragancia" aria-label={`${i + 1} de ${total}`}>
+          {(() => {
+            const img = refImagen(lineaId, r.nombre);
+            return img ? (
+              <div class="ref__media">
+                <Picture
+                  src={img}
+                  alt={`${r.nombre}${r.inspiradoEn ? `, inspirado en ${r.inspiradoEn}` : ''}`}
+                  formats={['avif', 'webp']}
+                  fallbackFormat="webp"
+                  quality={90}
+                  widths={[400, 640, 960, 1280].filter((w) => w < img.width)}
+                  sizes="(min-width: 64em) 22rem, 82vw"
+                  loading="lazy"
+                  decoding="async"
+                  class="ref__img"
+                />
+              </div>
+            ) : null;
+          })()}
+          <p class="meta num muted">{String(i + 1).padStart(2, '0')}</p>
+          <h4 class="h4 ref__name">{r.nombre}</h4>
+          {r.inspiradoEn && (
+            <p class="meta ref__insp">
+              <span class="muted">Inspirado en</span> {r.inspiradoEn}
+            </p>
+          )}
+          {r.bajada && <p class="ref__bajada">{r.bajada}</p>}
+          <p class="ref__desc">{r.descripcion}</p>
+          <ul class="ref__notas" aria-label="Notas">
+            {r.notas.map((n) => (
+              <li>{n}</li>
+            ))}
+          </ul>
+        </div>
+      ))
+    }
+  </div>
+
+  <p class="visually-hidden" role="status" aria-live="polite" data-status></p>
+</div>
+
+<style>
+  .refs {
+    display: grid;
+    gap: var(--space-5);
+  }
+  /* Pinneado: las tarjetas salen por el borde izquierdo de la columna (no pasan
+     sobre el título del bloque) y siguen sangrando hasta el borde derecho */
+  .refs[data-pinned] {
+    clip-path: inset(0 -100vw 0 0);
+  }
+  /* Pinneado: todo el carrusel cabe en el alto útil de la pantalla (sin la
+     barra del índice). La foto cede alto; el texto de la tarjeta, no. */
+  .refs[data-pinned] .ref__media {
+    aspect-ratio: auto;
+    block-size: min(27.5rem, 100svh - var(--bar-h) - var(--ref-chrome));
+  }
+  .refs__controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .refs__buttons {
+    display: flex;
+    gap: var(--space-2);
+  }
+  .refs__btn {
+    display: grid;
+    place-items: center;
+    inline-size: max(var(--target), 2.75rem);
+    block-size: max(var(--target), 2.75rem);
+    border: var(--hairline) solid var(--color-line);
+    color: var(--color-fg);
+    touch-action: manipulation;
+    transition:
+      border-color var(--dur-fast) ease,
+      transform 160ms var(--ease-out);
+  }
+  .refs__btn:active {
+    transform: scale(var(--press-scale));
+  }
+  .refs__btn:disabled {
+    color: var(--color-muted);
+    opacity: 0.4;
+    cursor: default;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .refs__btn:not(:disabled):hover {
+      border-color: var(--color-fg);
+    }
+  }
+
+  .refs__track {
+    position: relative;
+    display: flex;
+    gap: var(--grid-gap);
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    touch-action: pan-x pan-y;
+    /* sangrado hasta el borde derecho de la pantalla */
+    margin-inline-end: calc(var(--grid-margin) * -1);
+    padding-inline-end: var(--grid-margin);
+    scroll-padding-inline: 0;
+  }
+  /* Pinneado (desktop): sin scroll propio, lo desplaza GSAP con transform */
+  .refs__track:global(.is-pinned) {
+    overflow: visible;
+    scroll-snap-type: none;
+  }
+  .refs__track::-webkit-scrollbar {
+    display: none;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .refs__track {
+      scroll-behavior: smooth;
+    }
+  }
+
+  .ref {
+    flex: 0 0 min(82%, 22rem);
+    scroll-snap-align: start;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding-block-start: var(--space-4);
+    border-block-start: var(--hairline) solid var(--color-line);
+  }
+  .ref__media {
+    aspect-ratio: 4 / 5;
+    overflow: hidden;
+    margin-block-end: var(--space-2);
+    background: var(--color-bg-2);
+  }
+  .ref__media :global(picture) {
+    display: block;
+    block-size: 100%;
+  }
+  .ref__media :global(img) {
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+    object-position: 50% 58%;
+    transition: transform var(--dur-slow) var(--ease-out);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .ref:hover .ref__media :global(img) {
+      transform: scale(1.03);
+    }
+  }
+  .ref__name {
+    margin-block-start: var(--space-2);
+  }
+  .ref__bajada {
+    font-weight: var(--fw-medium);
+  }
+  .ref__desc {
+    color: var(--color-muted);
+  }
+  .ref__notas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+    margin-block-start: auto;
+    padding-block-start: var(--space-4);
+    font-size: var(--fs-meta);
+    font-weight: var(--fw-medium);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+</style>
+
+<script>
+  // Botones anterior/siguiente, contador y aviso de estado. Finito (sin loop).
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-carousel]')) {
+    const track = root.querySelector<HTMLElement>('.refs__track')!;
+    const slides = [...track.children] as HTMLElement[];
+    const prev = root.querySelector<HTMLButtonElement>('[data-direction="previous"]')!;
+    const next = root.querySelector<HTMLButtonElement>('[data-direction="next"]')!;
+    const counter = root.querySelector<HTMLElement>('[data-current]')!;
+    const status = root.querySelector<HTMLElement>('[data-status]')!;
+    let settled = 0;
+    let pending: number | null = null;
+    let frame = 0;
+
+    const nearest = () => {
+      const x = track.scrollLeft;
+      let best = 0;
+      let dist = Infinity;
+      slides.forEach((s, i) => {
+        const d = Math.abs(s.offsetLeft - x);
+        if (d < dist) {
+          dist = d;
+          best = i;
+        }
+      });
+      return best;
+    };
+    const atEnd = () => track.scrollLeft + track.clientWidth >= track.scrollWidth - 2;
+
+    const paint = (i: number) => {
+      counter.textContent = String(i + 1).padStart(2, '0');
+    };
+
+    const settle = () => {
+      pending = null;
+      const i = atEnd() ? slides.length - 1 : nearest();
+      paint(i);
+      const wasFocused = document.activeElement;
+      prev.disabled = i === 0;
+      next.disabled = atEnd();
+      if (wasFocused === prev && prev.disabled) next.focus();
+      if (wasFocused === next && next.disabled) prev.focus();
+      if (i !== settled) status.textContent = `Fragancia ${i + 1} de ${slides.length}`;
+      settled = i;
+    };
+
+    const go = (dir: 1 | -1) => {
+      if (root.hasAttribute('data-pinned')) {
+        root.dispatchEvent(new CustomEvent('carousel:go', { detail: dir }));
+        return;
+      }
+      const from = pending ?? nearest();
+      const to = Math.max(0, Math.min(slides.length - 1, from + dir));
+      pending = to;
+      paint(to);
+      track.scrollTo({
+        left: slides[to]!.offsetLeft,
+        behavior: reduce.matches ? 'auto' : 'smooth',
+      });
+    };
+
+    prev.addEventListener('click', () => go(-1));
+    next.addEventListener('click', () => go(1));
+
+    track.addEventListener(
+      'scroll',
+      () => {
+        if (pending !== null || frame) return;
+        frame = requestAnimationFrame(() => {
+          frame = 0;
+          paint(atEnd() ? slides.length - 1 : nearest());
+        });
+      },
+      { passive: true },
+    );
+
+    if ('onscrollend' in window) {
+      track.addEventListener('scrollend', settle);
+    } else {
+      let t = 0;
+      track.addEventListener('scroll', () => {
+        clearTimeout(t);
+        t = window.setTimeout(settle, 120);
+      }, { passive: true });
+    }
+
+    prev.disabled = true;
+    next.disabled = atEnd();
+  }
+</script>

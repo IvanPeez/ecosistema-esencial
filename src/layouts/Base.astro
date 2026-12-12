@@ -1,0 +1,47 @@
+---
+import '../styles/global.css';
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+
+const {
+  title = 'Ecosistema Esencial · Distribuciones Timaran',
+  description = 'Seis líneas de esencias de Distribuciones Timaran para hogar, textil, mascotas y cuidado corporal, con fórmulas, envases y costos de producción. Cotiza por WhatsApp.',
+} = Astro.props;
+---
+
+<!doctype html>
+<html lang="es-CO">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0a0a0a" />
+    <meta name="description" content={description} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preload" href="/fonts/ClashGrotesk-Regular.woff2" as="font" type="font/woff2" crossorigin />
+    <title>{title}</title>
+    <slot name="head" />
+    <script is:inline>
+      // Antes del primer pintado: decide el modo de movimiento.
+      // js-motion activa los estados iniciales de las animaciones y la portada fija;
+      // si el módulo de animación no arranca en 4 s, se vuelve al diseño estático.
+      (function () {
+        var d = document.documentElement;
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          d.classList.add('reduced-motion');
+          return;
+        }
+        d.classList.add('js-motion');
+        setTimeout(function () {
+          if (!window.__motionReady) d.classList.remove('js-motion');
+        }, 4000);
+      })();
+    </script>
+  </head>
+  <body>
+    <slot />
+    <div class="grain" aria-hidden="true"></div>
+  </body>
+</html>

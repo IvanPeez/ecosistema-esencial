@@ -1,0 +1,247 @@
+@import './tokens.css';
+@import './fonts.css';
+
+/* Reset mínimo */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  color-scheme: dark;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  min-height: 100svh;
+  background: var(--color-bg);
+  color: var(--color-fg);
+  font-family: var(--font-sans);
+  font-weight: var(--fw-regular);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+img,
+picture,
+svg,
+video {
+  display: block;
+  max-width: 100%;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: var(--hairline) solid var(--color-accent);
+  outline-offset: var(--space-1);
+}
+
+::selection {
+  background: var(--color-accent);
+  color: var(--color-bg);
+}
+
+/* Grano global — SVG feTurbulence en mosaico, sin animar */
+.grain {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-grain);
+  pointer-events: none;
+  opacity: var(--grain-opacity);
+  background-image: url('/grain.svg');
+  background-size: 12.5rem;
+}
+
+/* Utilidades base */
+.meta {
+  font-size: var(--fs-meta);
+  font-weight: var(--fw-medium);
+  letter-spacing: var(--tracking-meta);
+  text-transform: uppercase;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.container {
+  width: 100%;
+  max-width: var(--content-max);
+  margin-inline: auto;
+  padding-inline: var(--grid-margin);
+}
+
+/* Lenis */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+/* Sin overflow: hidden en .lenis-stopped: en móvil hace aparecer y desaparecer la
+   barra del navegador y la página salta. Lenis detenido ya cancela táctil y rueda,
+   y motion.ts fija la posición durante el cambio de escena. */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: var(--dur-fast) !important;
+  }
+}
+
+/* ── Fase 2: base de layout ─────────────────────────────────────── */
+html {
+  scroll-padding-block-end: calc(var(--bar-h) + env(safe-area-inset-bottom, 0px));
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.lenis) {
+    scroll-behavior: smooth;
+  }
+}
+body {
+  overflow-wrap: break-word;
+}
+h1,
+h2,
+h3 {
+  font-weight: var(--fw-regular);
+  text-wrap: balance;
+}
+p,
+li,
+dd {
+  text-wrap: pretty;
+}
+ul,
+ol {
+  list-style: none;
+}
+
+.accent {
+  color: var(--color-accent);
+}
+.muted {
+  color: var(--color-muted);
+}
+
+/* Retícula de columnas */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(var(--grid-cols), minmax(0, 1fr));
+  column-gap: var(--grid-gap);
+}
+
+/* Bloque de contenido de un capítulo */
+.block {
+  padding-block: var(--space-9);
+  border-block-start: var(--hairline) solid var(--color-line);
+}
+@media (min-width: 64em) {
+  .block {
+    padding-block: var(--space-10);
+  }
+}
+.block__head {
+  grid-column: 1 / -1;
+  margin-block-end: var(--space-7);
+}
+.block__body {
+  grid-column: 1 / -1;
+}
+@media (min-width: 64em) {
+  .block__head {
+    grid-column: 1 / span 4;
+    margin-block-end: 0;
+  }
+  .block__body {
+    grid-column: 5 / -1;
+  }
+}
+.h3 {
+  font-size: var(--fs-h2);
+  font-weight: var(--fw-light);
+  letter-spacing: var(--tracking-display);
+  line-height: 1;
+}
+.h4 {
+  font-size: var(--fs-h3);
+  font-weight: var(--fw-regular);
+  letter-spacing: var(--tracking-display);
+  line-height: 1.1;
+}
+.prose > * + * {
+  margin-block-start: var(--space-4);
+}
+.prose {
+  max-inline-size: var(--measure);
+}
+
+/* Cifras doradas */
+.figure-num {
+  font-size: var(--fs-num);
+  font-weight: var(--fw-extralight);
+  line-height: 0.9;
+  letter-spacing: var(--tracking-display);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-accent);
+}
+.figure-num small {
+  font-size: 0.4em;
+  font-weight: var(--fw-light);
+  letter-spacing: 0;
+  vertical-align: 0.9em;
+  margin-inline: 0.05em;
+}
+
+/* Filete dorado bajo títulos (línea degradada del PSD) */
+.gold-rule {
+  display: block;
+  block-size: var(--hairline);
+  background: var(--gradient-gold);
+}
+
+/* ── Fase 5/6: estado inicial de los reveals (motion.ts, REVEAL_SELECTOR) ──
+   Va en CSS para que el estado exista antes del primer pintado aunque el
+   módulo de animación se monte después (cuando el hilo principal está libre). */
+.js-motion
+  :is(
+    .chapter__body .block__head > *,
+    .chapter__body .block__body > :not([data-carousel]),
+    .chapter__body .cta-block > *,
+    .intro__lineas > h2,
+    .lcards > li,
+    .cierre__inner > *
+  ):not([data-revealed]) {
+  opacity: 0;
+  transform: translateY(40px);
+}

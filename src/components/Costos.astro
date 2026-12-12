@@ -1,0 +1,248 @@
+---
+// Ficha técnica de costos. Simple: insumo → valor y total destacado.
+// Tabla (Splash, Crema): <table> semántica en ancho; en angosto se apila en
+// tarjetas con etiquetas por celda (container query). Nunca una tabla ancha en móvil.
+import type { CostosSimple, CostosTabla } from '../data/lineas';
+
+interface Props {
+  id: string;
+  costos: CostosSimple | CostosTabla;
+}
+
+const { id, costos } = Astro.props;
+const captionId = `${id}-costos-caption`;
+const splitPrecio = (v: string) => v.replace(/^\$/, '');
+---
+
+{
+  costos.tipo === 'simple' ? (
+    <div class="costos">
+      <p class="meta muted costos__pres">{costos.presentacion}</p>
+      <dl class="costos__list">
+        {costos.items.map((it) => (
+          <div class="costos__row">
+            <dt>
+              {it.insumo}
+              {it.detalle && <span class="muted costos__det">{it.detalle}</span>}
+            </dt>
+            <dd class="num">{it.valor}</dd>
+          </div>
+        ))}
+      </dl>
+      <div class="costos__total">
+        <p class="meta">Costo final aproximado</p>
+        <p class="figure-num">
+          <small>$</small>
+          <span data-count>{splitPrecio(costos.total)}</span>
+        </p>
+        <p class="meta muted">Por unidad</p>
+      </div>
+    </div>
+  ) : (
+    <div class="costos">
+      <div class="table-wrap" role="region" aria-labelledby={captionId} tabindex="0">
+        <table class="ctable">
+          <caption id={captionId} class="meta muted">
+            {costos.presentacion}
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">
+                <span class="visually-hidden">Insumo</span>
+              </th>
+              {costos.columnas.map((c) => (
+                <th scope="col">{c}</th>
+              ))}
+            </tr>
+          </thead>
+          {costos.grupos.map((g) => (
+            <tbody>
+              {g.titulo && (
+                <tr class="ctable__group">
+                  <th scope="colgroup" colspan={costos.columnas.length + 1}>
+                    {g.titulo}
+                  </th>
+                </tr>
+              )}
+              {g.filas.map((f) => (
+                <tr>
+                  <th scope="row">
+                    {f.insumo}
+                    {f.detalle && <span class="muted costos__det">{f.detalle}</span>}
+                  </th>
+                  {f.valores.length === 1 ? (
+                    <td class="num" colspan={costos.columnas.length} data-label="">
+                      {f.valores[0]}
+                    </td>
+                  ) : (
+                    f.valores.map((v, i) => (
+                      <td class="num" data-label={costos.columnas[i]}>
+                        {v}
+                      </td>
+                    ))
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          ))}
+          <tbody class="ctable__totals">
+            <tr class="ctable__group">
+              <th scope="colgroup" colspan={costos.columnas.length + 1}>
+                {costos.totales.titulo}
+              </th>
+            </tr>
+            {costos.totales.filas.map((f) => (
+              <tr>
+                <th scope="row">{f.insumo}</th>
+                {f.valores.map((v, i) => (
+                  <td class="num accent" data-label={costos.columnas[i]}>
+                    {v}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {costos.nota && <p class="costos__nota muted">{costos.nota}</p>}
+    </div>
+  )
+}
+
+<style>
+  .costos {
+    display: grid;
+    gap: var(--space-6);
+  }
+  .costos__det {
+    display: block;
+    font-size: var(--fs-meta);
+  }
+
+  /* Simple ---------------------------------------------------------- */
+  .costos__list {
+    border-block-start: var(--hairline) solid var(--color-line);
+  }
+  .costos__row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: var(--space-5);
+    padding-block: var(--space-4);
+    border-block-end: var(--hairline) solid var(--color-line);
+  }
+  .costos__row dd {
+    flex: none;
+  }
+  .costos__total {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  /* Tabla ----------------------------------------------------------- */
+  .table-wrap {
+    container: costos / inline-size;
+    max-inline-size: 100%;
+    overflow-x: auto;
+  }
+  .ctable {
+    inline-size: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+  }
+  .ctable caption {
+    text-align: start;
+    padding-block-end: var(--space-4);
+  }
+  .ctable th,
+  .ctable td {
+    padding: var(--space-3) var(--space-4) var(--space-3) 0;
+    border-block-end: var(--hairline) solid var(--color-line);
+    text-align: start;
+    vertical-align: baseline;
+    font-weight: var(--fw-regular);
+  }
+  .ctable td {
+    text-align: end;
+    white-space: nowrap;
+  }
+  .ctable td:last-child,
+  .ctable th:last-child {
+    padding-inline-end: 0;
+  }
+  .ctable thead th {
+    font-size: var(--fs-meta);
+    font-weight: var(--fw-medium);
+    letter-spacing: var(--tracking-meta);
+    text-transform: uppercase;
+    color: var(--color-muted);
+    text-align: end;
+  }
+  .ctable__group th {
+    padding-block-start: var(--space-6);
+    font-size: var(--fs-meta);
+    font-weight: var(--fw-medium);
+    letter-spacing: var(--tracking-meta);
+    text-transform: uppercase;
+    color: var(--color-muted);
+  }
+  .ctable__totals td {
+    font-size: var(--fs-h3);
+    font-weight: var(--fw-light);
+  }
+
+  /* Angosto: tarjetas apiladas */
+  @container costos (inline-size < 36rem) {
+    .ctable,
+    .ctable thead,
+    .ctable tbody,
+    .ctable tr,
+    .ctable th,
+    .ctable td,
+    .ctable caption {
+      display: block;
+    }
+    .ctable thead {
+      display: none;
+    }
+    .ctable tr {
+      padding-block: var(--space-3);
+      border-block-end: var(--hairline) solid var(--color-line);
+    }
+    .ctable th,
+    .ctable td {
+      border: 0;
+      padding: 0;
+    }
+    .ctable tbody th[scope='row'] {
+      padding-block-end: var(--space-2);
+    }
+    .ctable td {
+      display: flex;
+      justify-content: space-between;
+      gap: var(--space-4);
+      text-align: end;
+      padding-block: var(--space-1);
+    }
+    .ctable td::before {
+      content: attr(data-label);
+      font-size: var(--fs-meta);
+      font-weight: var(--fw-medium);
+      letter-spacing: var(--tracking-meta);
+      text-transform: uppercase;
+      color: var(--color-muted);
+    }
+    .ctable__group {
+      border-block-end: 0;
+    }
+    .ctable__group th {
+      padding-block-start: var(--space-5);
+    }
+  }
+
+  .costos__nota {
+    font-size: var(--fs-meta);
+    line-height: var(--lh-body);
+    max-inline-size: var(--measure);
+  }
+</style>

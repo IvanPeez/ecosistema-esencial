@@ -1,0 +1,522 @@
+---
+// Capítulo de una línea (PROJECT_BRIEF §6). Bloques:
+// a/b portada (+ velo en fase 5) · c colección · d referencias · e preparación
+// f envases · g costos · h CTA. Se omiten los que la línea no trae.
+import LineCover from './LineCover.astro';
+import Referencias from './Referencias.astro';
+import Costos from './Costos.astro';
+import CtaWhatsApp from './CtaWhatsApp.astro';
+import { Picture } from 'astro:assets';
+import type { Linea } from '../data/lineas';
+import { envaseImagen, extraImagen } from '../data/imagenes';
+
+interface Props {
+  linea: Linea;
+}
+
+const { linea } = Astro.props;
+const id = linea.id;
+const pad = (n: number) => String(n).padStart(2, '0');
+const tienePrep = !!(linea.formulas?.length || linea.pasos || linea.gamas);
+const tituloPrep =
+  linea.formulas?.[0]?.titulo === 'Modo de uso' || linea.pasos?.titulo === 'Modo de uso'
+    ? 'Modo de uso'
+    : linea.formulas?.[0]?.titulo === 'Fórmula'
+      ? 'Fórmula'
+      : 'Preparación';
+const multiFormula = (linea.formulas?.length ?? 0) > 1;
+const gamasImg = extraImagen(id, 'gamas');
+const widthsDe = (w: number, steps: number[]) => steps.filter((s) => s < w).concat(Math.min(w, steps.at(-1)!));
+---
+
+<section class="chapter" id={id} data-chapter={linea.numero} aria-labelledby={`${id}-titulo`}>
+  <LineCover linea={linea} />
+
+  <div class="chapter__body container">
+    <!-- c · La colección -->
+    <section class="block grid" aria-labelledby={`${id}-coleccion`}>
+      <div class="block__head">
+        <h3 id={`${id}-coleccion`} class="h3">La colección</h3>
+      </div>
+      <div class="block__body">
+        <div class="prose">
+          <p class="solo-movil lead">{linea.portada.descripcion[0]}</p>
+          {linea.portada.descripcion.slice(1).map((p) => <p>{p}</p>)}
+          {linea.coleccion.texto.map((p) => <p>{p}</p>)}
+        </div>
+
+        <dl class="cifras">
+          {
+            linea.cifras.map((c) => (
+              <div class="cifra">
+                <dt class="meta muted">{c.pie}</dt>
+                <dd class="figure-num">
+                  {c.prefijo && <small>{c.prefijo}</small>}
+                  <span data-count>{c.valor}</span>
+                  {c.sufijo && <small>{c.sufijo}</small>}
+                </dd>
+              </div>
+            ))
+          }
+        </dl>
+
+        {
+          linea.coleccion.lista && (
+            <div class="lista">
+              <p class="meta muted">{linea.coleccion.lista.titulo}</p>
+              <ul class="lista__items">
+                {linea.coleccion.lista.items.map((it) => (
+                  <li>{it}</li>
+                ))}
+              </ul>
+            </div>
+          )
+        }
+      </div>
+    </section>
+
+    <!-- d · Referencias -->
+    {
+      linea.referencias && (
+        <section class="block grid" aria-labelledby={`${id}-referencias`}>
+          <div class="block__head">
+            <h3 id={`${id}-referencias`} class="h3">
+              Referencias
+            </h3>
+          </div>
+          <div class="block__body">
+            <Referencias id={id} lineaId={id} referencias={linea.referencias} nombreLinea={linea.nombre} />
+          </div>
+        </section>
+      )
+    }
+
+    <!-- Gamas (Splash) -->
+    {
+      linea.gamas && (
+        <section class="block grid" aria-labelledby={`${id}-gamas`}>
+          <div class="block__head">
+            <h3 id={`${id}-gamas`} class="h3">
+              Tres gamas
+            </h3>
+          </div>
+          <div class="block__body gamas-wrap">
+          {gamasImg && (
+            <div class="gamas__media">
+              <Picture
+                src={gamasImg}
+                alt="Tres frascos de splash corporal, uno por gama"
+                formats={['avif', 'webp']}
+                  fallbackFormat="webp"
+                quality={90}
+                widths={widthsDe(gamasImg.width, [750, 1080, 1600])}
+                sizes="(min-width: 64em) 66vw, 100vw"
+                loading="lazy"
+                decoding="async"
+              />
+            </div>
+          )}
+          <ol class="gamas">
+            {linea.gamas.map((g) => (
+              <li class="gama">
+                <p class="figure-num">
+                  <span data-count>{g.porcentaje}</span>
+                  <small>%</small>
+                </p>
+                <p class="meta muted">de esencia</p>
+                <h4 class="h4">{g.nombre}</h4>
+                <p class="muted">{g.descripcion}</p>
+                <p class="meta">{g.atributos.join(' · ')}</p>
+              </li>
+            ))}
+          </ol>
+          </div>
+        </section>
+      )
+    }
+
+    <!-- e · Preparación / fórmula / modo de uso -->
+    {
+      tienePrep && (linea.formulas || linea.pasos) && (
+        <section class="block grid" aria-labelledby={`${id}-prep`}>
+          <div class="block__head">
+            <h3 id={`${id}-prep`} class="h3">
+              {tituloPrep}
+            </h3>
+            {linea.formulas?.[0]?.presentacion && !multiFormula && (
+              <p class="meta muted head-note">Presentación de {linea.formulas[0].presentacion}</p>
+            )}
+          </div>
+
+          <div class="block__body prep">
+            {linea.formulas?.map((f) =>
+              f.descripcion ? (
+                <p class="prose">{f.descripcion}</p>
+              ) : null,
+            )}
+
+            {multiFormula ? (
+              <div class="formulas">
+                {linea.formulas!.map((f) => (
+                  <div class="formula-card">
+                    <p class="meta">
+                      {f.titulo}
+                      {f.presentacion && <span class="muted"> · {f.presentacion}</span>}
+                    </p>
+                    <dl class="comp comp--compact">
+                      {f.componentes.map((c) => (
+                        <div class="comp__row">
+                          <dt>
+                            {c.insumo}
+                            {c.cantidad && <span class="muted"> · {c.cantidad}</span>}
+                          </dt>
+                          <dd class="num">{c.porcentaje}%</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              linea.formulas?.[0] && (
+                <dl class="comp">
+                  {linea.formulas[0].componentes.map((c) => (
+                    <div class="comp__row comp__row--big">
+                      <dd class="figure-num">
+                        {c.porcentaje}
+                        <small>%</small>
+                      </dd>
+                      <dt>
+                        {c.insumo}
+                        {c.cantidad && <span class="muted comp__det">{c.cantidad}</span>}
+                      </dt>
+                    </div>
+                  ))}
+                </dl>
+              )
+            )}
+
+            {linea.pasos && (
+              <div class="pasos">
+                {tituloPrep !== linea.pasos.titulo && <h4 class="h4">{linea.pasos.titulo}</h4>}
+                <ol class="pasos__list">
+                  {linea.pasos.items.map((p, i) => (
+                    <li>
+                      <span class="meta num muted">{pad(i + 1)}</span>
+                      <span>{p.texto}</span>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            )}
+
+            {(linea.duracion || linea.recomendacion) && (
+              <dl class="notas">
+                {linea.duracion && (
+                  <div>
+                    <dt class="meta muted">Duración estimada del aroma</dt>
+                    <dd>{linea.duracion}</dd>
+                  </div>
+                )}
+                {linea.recomendacion && (
+                  <div>
+                    <dt class="meta muted">Recomendación</dt>
+                    <dd>{linea.recomendacion}</dd>
+                  </div>
+                )}
+              </dl>
+            )}
+          </div>
+        </section>
+      )
+    }
+
+    <!-- f · Envases -->
+    {
+      linea.envases && (
+        <section class="block grid" aria-labelledby={`${id}-envases`}>
+          <div class="block__head">
+            <h3 id={`${id}-envases`} class="h3">
+              {linea.envases.items.length > 1 ? 'Elige tu envase' : 'Envase'}
+            </h3>
+          </div>
+          <div class="block__body">
+            {linea.envases.intro && <p class="prose envases__intro">{linea.envases.intro}</p>}
+            <ul class="envases">
+              {linea.envases.items.map((e) => (
+                <li class="envase">
+                  {(() => {
+                    const img = envaseImagen(id, e.nombre);
+                    return img ? (
+                      <div class="envase__media">
+                        <Picture
+                          src={img}
+                          alt={`Envase ${e.nombre}${e.capacidad ? ` de ${e.capacidad}` : ''}`}
+                          formats={['avif', 'webp']}
+                  fallbackFormat="webp"
+                          quality={90}
+                          widths={widthsDe(img.width, [480, 800, 1200])}
+                          sizes="(min-width: 64em) 30vw, (min-width: 40em) 45vw, 100vw"
+                          loading="lazy"
+                          decoding="async"
+                        />
+                      </div>
+                    ) : null;
+                  })()}
+                  <h4 class="h4">{e.nombre}</h4>
+                  {e.capacidad && <p class="meta">{e.capacidad}</p>}
+                  <ul class="muted">
+                    {e.detalle.map((d) => (
+                      <li>{d}</li>
+                    ))}
+                  </ul>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      )
+    }
+
+    <!-- g · Costos -->
+    {
+      linea.costos && (
+        <section class="block grid" aria-labelledby={`${id}-costos`}>
+          <div class="block__head">
+            <h3 id={`${id}-costos`} class="h3">
+              Costos de producción
+            </h3>
+          </div>
+          <div class="block__body">
+            <Costos id={id} costos={linea.costos} />
+          </div>
+        </section>
+      )
+    }
+
+    <!-- h · CTA -->
+    <section class="block cta-block" aria-labelledby={`${id}-cotizar`}>
+      <span class="gold-rule" aria-hidden="true"></span>
+      <h3 id={`${id}-cotizar`} class="h3">
+        Cotiza la línea {linea.nombre.toLowerCase()}
+      </h3>
+      <p class="muted">Escríbenos por WhatsApp. El mensaje ya va con la línea que te interesa.</p>
+      <CtaWhatsApp texto={linea.whatsapp} variant="solid" size="lg" label="Cotizar por WhatsApp" />
+    </section>
+  </div>
+</section>
+
+<style>
+  .chapter {
+    position: relative;
+    /* Cada capítulo es su propio plano: el siguiente tapa al anterior en el wipe */
+    isolation: isolate;
+    /* El carrusel pinneado sangra a la derecha; clip no crea contenedor de
+       scroll, así que no rompe el sticky de la portada */
+    overflow-x: clip;
+    background: var(--color-bg);
+  }
+  .chapter__body {
+    position: relative;
+  }
+  .chapter__body {
+    padding-block-end: var(--space-9);
+  }
+  .chapter__body > .block:first-child {
+    border-block-start: 0;
+  }
+
+  .lead {
+    font-size: var(--fs-h3);
+    font-weight: var(--fw-light);
+    line-height: 1.3;
+  }
+  @media (min-width: 40em) {
+    .solo-movil {
+      display: none;
+    }
+  }
+
+  .head-note {
+    margin-block-start: var(--space-4);
+  }
+
+  /* Colección */
+  .cifras {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+    gap: var(--space-7) var(--grid-gap);
+    margin-block: var(--space-8);
+  }
+  .cifra {
+    container-type: inline-size;
+    display: flex;
+    flex-direction: column-reverse;
+    gap: var(--space-3);
+    padding-block-start: var(--space-4);
+    border-block-start: var(--hairline) solid var(--color-line);
+  }
+  /* La cifra nunca se parte: escala con el ancho de su columna */
+  .cifra .figure-num {
+    font-size: min(var(--fs-num), 26cqi);
+    white-space: nowrap;
+  }
+  .lista {
+    display: grid;
+    gap: var(--space-4);
+  }
+  .lista__items {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+    column-gap: var(--grid-gap);
+  }
+  .lista__items li {
+    padding-block: var(--space-3);
+    border-block-end: var(--hairline) solid var(--color-line);
+  }
+
+  /* Gamas */
+  .gamas-wrap {
+    display: grid;
+    gap: var(--space-8);
+  }
+  .gamas__media {
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+  }
+  .gamas__media :global(picture),
+  .envase__media :global(picture) {
+    display: block;
+    block-size: 100%;
+  }
+  .gamas__media :global(img),
+  .envase__media :global(img) {
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+  }
+  .envase__media {
+    aspect-ratio: 4 / 5;
+    overflow: hidden;
+    margin-block-end: var(--space-3);
+    background: var(--color-bg-2);
+  }
+  .gamas {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    gap: var(--space-8) var(--grid-gap);
+  }
+  .gama {
+    display: grid;
+    align-content: start;
+    gap: var(--space-3);
+  }
+  .gama .h4 {
+    margin-block-start: var(--space-4);
+  }
+
+  /* Preparación */
+  .prep {
+    display: grid;
+    gap: var(--space-8);
+  }
+  .comp {
+    border-block-start: var(--hairline) solid var(--color-line);
+  }
+  .comp__row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: var(--space-4);
+    padding-block: var(--space-3);
+    border-block-end: var(--hairline) solid var(--color-line);
+  }
+  .comp__row--big {
+    justify-content: flex-start;
+    gap: var(--space-5);
+    padding-block: var(--space-4);
+  }
+  .comp__row--big .figure-num {
+    flex: none;
+    min-inline-size: 4.2ch;
+  }
+  .comp__row--big dt {
+    font-size: var(--fs-h3);
+    font-weight: var(--fw-light);
+  }
+  .comp__det {
+    display: block;
+    font-size: var(--fs-body);
+  }
+  .comp--compact dd {
+    flex: none;
+  }
+  .formulas {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+    gap: var(--space-7) var(--grid-gap);
+  }
+  .formula-card {
+    display: grid;
+    gap: var(--space-4);
+    align-content: start;
+  }
+
+  .pasos {
+    display: grid;
+    gap: var(--space-5);
+  }
+  .pasos__list {
+    display: grid;
+    border-block-start: var(--hairline) solid var(--color-line);
+  }
+  .pasos__list li {
+    display: grid;
+    grid-template-columns: 3rem 1fr;
+    align-items: baseline;
+    padding-block: var(--space-4);
+    border-block-end: var(--hairline) solid var(--color-line);
+  }
+
+  .notas {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+    gap: var(--space-6) var(--grid-gap);
+  }
+  .notas div {
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  /* Envases */
+  .envases__intro {
+    margin-block-end: var(--space-7);
+  }
+  .envases {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+    gap: var(--space-7) var(--grid-gap);
+  }
+  .envase {
+    display: grid;
+    gap: var(--space-3);
+    align-content: start;
+    padding-block-start: var(--space-4);
+    border-block-start: var(--hairline) solid var(--color-line);
+  }
+
+  /* CTA */
+  .cta-block {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-5);
+    border-block-start: 0;
+  }
+  .cta-block .gold-rule {
+    inline-size: min(100%, 24rem);
+    margin-block-end: var(--space-4);
+  }
+  .cta-block p {
+    max-inline-size: var(--measure);
+  }
+</style>

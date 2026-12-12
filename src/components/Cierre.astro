@@ -1,0 +1,122 @@
+---
+// Cierre / contacto: "Consume más esencia", CTA dorado y datos de contacto.
+import { Image } from 'astro:assets';
+import CtaWhatsApp from './CtaWhatsApp.astro';
+import { logoTimaran } from '../data/imagenes';
+import { site } from '../data/site';
+---
+
+<footer class="cierre" data-cierre aria-labelledby="cierre-titulo">
+  <div class="container cierre__inner">
+    <h2 id="cierre-titulo" class="cierre__title">{site.lema}</h2>
+    <span class="gold-rule cierre__rule" aria-hidden="true"></span>
+    <CtaWhatsApp texto={site.whatsappGeneral} variant="solid" size="lg" label="Cotizar por WhatsApp" />
+
+    <dl class="cierre__datos">
+      <div>
+        <dt class="meta muted">WhatsApp</dt>
+        <dd><a class="link" href={`https://wa.me/${site.whatsapp.numero}`} target="_blank" rel="noopener">{site.whatsapp.display}</a></dd>
+      </div>
+      <div>
+        <dt class="meta muted">Teléfonos</dt>
+        <dd>
+          {site.telefonos.map((t) => (
+            <span class="cierre__tel num">{t}</span>
+          ))}
+        </dd>
+      </div>
+      <div>
+        <dt class="meta muted">Correo</dt>
+        <dd><a class="link" href={`mailto:${site.correo}`}>{site.correo}</a></dd>
+      </div>
+      <div>
+        <dt class="meta muted">Instagram</dt>
+        <dd><a class="link" href={site.instagram} target="_blank" rel="noopener">@distribuciones_timaran</a></dd>
+      </div>
+      <div>
+        <dt class="meta muted">Dirección</dt>
+        <dd>{site.direccion}</dd>
+      </div>
+    </dl>
+
+    <div class="cierre__legal">
+      <Image src={logoTimaran} alt={site.marca} width={120} densities={[1, 2]} class="cierre__logo" />
+      <p class="meta muted">{site.firma} · ©{site.anio}</p>
+    </div>
+  </div>
+</footer>
+
+<style>
+  .cierre {
+    /* Posicionado para pintarse encima de la portada fija del último capítulo */
+    position: relative;
+    background: var(--color-bg);
+    border-block-start: var(--hairline) solid var(--color-line);
+  }
+  .cierre__inner {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-6);
+    padding-block: var(--space-10) var(--space-7);
+  }
+  .cierre__title {
+    font-size: var(--fs-h1);
+    font-weight: var(--fw-light);
+    letter-spacing: var(--tracking-display);
+    line-height: var(--lh-display);
+    max-inline-size: 12ch;
+  }
+  .cierre__rule {
+    inline-size: min(100%, 32rem);
+  }
+
+  .cierre__datos {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    gap: var(--space-6) var(--grid-gap);
+    inline-size: 100%;
+    margin-block-start: var(--space-8);
+    padding-block-start: var(--space-6);
+    border-block-start: var(--hairline) solid var(--color-line);
+  }
+  .cierre__datos div {
+    display: grid;
+    align-content: start;
+    gap: var(--space-2);
+  }
+  .cierre__tel {
+    display: block;
+  }
+  .link {
+    text-decoration: underline;
+    text-decoration-color: var(--color-line);
+    text-underline-offset: 0.25em;
+    overflow-wrap: anywhere;
+    transition: text-decoration-color var(--dur-fast) ease;
+  }
+  /* Enlaces sueltos (no dentro de un párrafo): área táctil mínima WCAG 2.5.8 */
+  .cierre__datos .link {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--target);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .link:hover {
+      text-decoration-color: var(--color-accent);
+    }
+  }
+
+  .cierre__legal {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-5);
+    inline-size: 100%;
+    margin-block-start: var(--space-8);
+  }
+  .cierre__logo {
+    inline-size: 6rem;
+    block-size: auto;
+  }
+</style>

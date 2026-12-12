@@ -1,0 +1,115 @@
+/* Tokens de diseño — fuente única: PROJECT_BRIEF.md §4.
+   No usar valores de color, tipografía o espaciado fuera de este archivo. */
+:root {
+  /* Color */
+  --color-bg: #0a0a0a;
+  --color-bg-2: #141414;
+  --color-fg: #f2f0eb;
+  --color-muted: #8c8a85;
+  --color-line: rgba(242, 240, 235, 0.16);
+  --color-accent: #c9a961;
+  --color-accent-2: #e6d3a3;
+  --gradient-gold: linear-gradient(90deg, transparent, #c9a961 40%, #e6d3a3);
+  --veil: rgba(10, 10, 10, 0.72);
+
+  /* Tipografía */
+  --font-sans: 'Clash Grotesk', system-ui, sans-serif;
+  --fw-extralight: 200;
+  --fw-light: 300;
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+  --fw-bold: 700;
+
+  /* También limitado por el alto: en pantallas anchas y bajas el hero completo
+     (título, texto, logo y CTA) cabe en la primera pantalla */
+  --fs-hero: clamp(3.5rem, min(14vw, 24svh), 13rem);
+  --fs-h1: clamp(3rem, 11vw, 10rem);
+  --fs-h2: clamp(2rem, 6vw, 4.5rem);
+  --fs-h3: clamp(1.25rem, 2.6vw, 2rem);
+  --fs-body: clamp(1rem, 1.1vw, 1.125rem);
+  --fs-meta: 0.75rem;
+  --fs-num: clamp(4rem, 12vw, 9rem);
+
+  --tracking-hero: -0.04em;
+  --tracking-display: -0.03em;
+  --tracking-meta: 0.24em;
+  --lh-display: 0.9;
+  --lh-body: 1.5;
+
+  /* Espaciado: 4 8 12 16 24 32 48 64 96 128 192 */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4rem;
+  --space-9: 6rem;
+  --space-10: 8rem;
+  --space-11: 12rem;
+
+  /* Grid — móvil: 4 col, margen 20px */
+  --grid-cols: 4;
+  --grid-margin: 1.25rem;
+  --grid-gap: var(--space-4);
+  --content-max: 105rem; /* 1680px */
+  --hairline: 1px;
+
+  /* Grano */
+  --grain-opacity: 0.08;
+  /* Grano extra que entra con el velo de cada portada */
+  --grain-veil: 0.12;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-fast: 200ms;
+  --dur-base: 400ms;
+  --dur-slow: 800ms;
+
+  /* Capas */
+  --z-grain: 100;
+  --z-nav: 50;
+  --z-scene: 40; /* telón del cambio de línea: bajo el índice, que sigue visible */
+  --z-cover-ui: 2;
+  /* Capas del hero intro: texto detrás · cala recortada · texto delante */
+  --z-hero-back: 1;
+  --z-hero-subject: 2;
+  --z-hero-front: 3;
+
+  /* Componentes */
+  --bar-h: 3.5rem; /* índice de capítulos fijo */
+  --thumb: 2.5rem; /* miniatura del índice */
+  --target: 24px; /* tamaño mínimo de control (WCAG 2.5.8) */
+  --cover-h: 100svh;
+  /* Clash Grotesk es angosta: 62ch daban ~92 caracteres por línea. 34em ≈ 70 */
+  --measure: 34em;
+  /* Alto aproximado de controles + texto de una tarjeta de referencia */
+  --ref-chrome: 24.5rem;
+  --press-scale: 0.97;
+}
+
+@media (pointer: coarse) {
+  :root {
+    --target: 44px;
+  }
+}
+
+/* Tablet: 8 col, margen 32px (breakpoint 640) */
+@media (min-width: 40em) {
+  :root {
+    --grid-cols: 8;
+    --grid-margin: 2rem;
+    --grid-gap: var(--space-5);
+  }
+}
+
+/* Desktop: 12 col, margen 48px (breakpoint 1024) */
+@media (min-width: 64em) {
+  :root {
+    --grid-cols: 12;
+    --grid-margin: 3rem;
+  }
+}

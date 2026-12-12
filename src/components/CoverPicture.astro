@@ -1,0 +1,74 @@
+---
+// Foto de portada a pantalla completa con art direction:
+//  · pantallas verticales (≤ 2:3) → recorte 9:16
+//  · el resto → foto 16:9 con object-position por línea
+// AVIF + WebP calidad 90, anchos hasta 3200px sin pasar el original.
+// variant="blur": la versión ya desenfocada para el crossfade del velo (fase 5).
+import type { ImageMetadata } from 'astro';
+import { getImage } from 'astro:assets';
+
+interface Props {
+  src: ImageMetadata;
+  movil?: ImageMetadata;
+  pos?: string;
+  /** object-position en pantallas verticales cuando no hay recorte 9:16. */
+  posMovil?: string;
+  alt?: string;
+  priority?: boolean;
+  /** Carga inmediata sin prioridad alta (capas secundarias del hero). */
+  eager?: boolean;
+  class?: string;
+  quality?: number;
+}
+
+const { src, movil, pos = '50% 50%', posMovil, alt = '', priority = false, eager = false, class: cls, quality = 90 } = Astro.props;
+
+const STEPS = [750, 1080, 1600, 2400, 3200];
+const widthsFor = (img: ImageMetadata) => {
+  const w = STEPS.filter((s) => s < img.width);
+  w.push(Math.min(img.width, 3200));
+  return [...new Set(w)];
+};
+const set = async (img: ImageMetadata, format: 'avif' | 'webp') =>
+  (await getImage({ src: img, widths: widthsFor(img), format, quality })).srcSet.attribute;
+
+const MEDIA_MOVIL = '(max-aspect-ratio: 2/3)';
+const [dAvif, dWebp] = await Promise.all([set(src, 'avif'), set(src, 'webp')]);
+const [mAvif, mWebp] = movil ? await Promise.all([set(movil, 'avif'), set(movil, 'webp')]) : [];
+const fallback = await getImage({ src, width: Math.min(src.width, 1600), format: 'webp', quality });
+---
+
+<picture class:list={['cover-picture', cls]}>
+  {movil && <source media={MEDIA_MOVIL} type="image/avif" srcset={mAvif} sizes="100vw" />}
+  {movil && <source media={MEDIA_MOVIL} type="image/webp" srcset={mWebp} sizes="100vw" />}
+  <source type="image/avif" srcset={dAvif} sizes="100vw" />
+  <source type="image/webp" srcset={dWebp} sizes="100vw" />
+  <img
+    src={fallback.src}
+    width={src.width}
+    height={src.height}
+    alt={alt}
+    loading={priority || eager ? 'eager' : 'lazy'}
+    fetchpriority={priority ? 'high' : 'auto'}
+    decoding={priority ? 'sync' : 'async'}
+    style={`--pos: ${pos}; --pos-movil: ${movil ? '50% 50%' : (posMovil ?? pos)}`}
+  />
+</picture>
+
+<style>
+  .cover-picture {
+    position: absolute;
+    inset: 0;
+  }
+  .cover-picture img {
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+    object-position: var(--pos, 50% 50%);
+  }
+  @media (max-aspect-ratio: 2/3) {
+    .cover-picture img {
+      object-position: var(--pos-movil, 50% 50%);
+    }
+  }
+</style>

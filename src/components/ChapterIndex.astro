@@ -1,0 +1,382 @@
+---
+// Índice de capítulos fijo (estilo Ray-Ban): miniatura + número + nombre,
+// contador 0X / 06 y subrayado dorado en la línea activa.
+// Aparece al pasar la intro. Si la fila no cabe, la lista pasa a popover.
+// El contador gira como odómetro (GSAP). Debajo, el rótulo central del cambio
+// de línea (telón de escena), que maneja src/scripts/motion.ts.
+import { odoDigits } from '../scripts/odometer';
+import { Image } from 'astro:assets';
+import { lineas, totalLineas } from '../data/lineas';
+import { portada } from '../data/imagenes';
+
+const pad = (n: number | string) => String(n).padStart(2, '0');
+---
+
+<nav class="cindex" aria-label="Líneas de producto" data-cindex data-hidden inert>
+  <div class="cindex__inner" data-cindex-row>
+    <p class="cindex__now" aria-hidden="true">
+      <span class="meta num"><span class="accent odo" data-cindex-num>{lineas[0]!.numero.slice(0, -1)}<span class="odo__win"><span class="odo__col" data-odo-col style={`transform: translateY(-${Number(lineas[0]!.numero.slice(-1)) * 10}%)`}>{odoDigits.map((d) => <span>{d}</span>)}</span></span></span> / {pad(totalLineas)}</span>
+      <span class="cindex__name" data-cindex-name>{lineas[0]!.nombre}</span>
+    </p>
+
+    <button
+      class="cindex__toggle meta"
+      type="button"
+      popovertarget="cindex-list"
+      aria-controls="cindex-list"
+    >
+      Líneas
+      <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2 8l4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.25"></path></svg>
+    </button>
+
+    <ol id="cindex-list" class="cindex__list" popover="auto">
+      {
+        lineas.map((l) => (
+          <li>
+            <a class="cindex__link" href={`#${l.id}`} data-cindex-link={l.numero}>
+              <Image
+                src={portada(l.id).src}
+                alt=""
+                width={80}
+                height={80}
+                fit="cover"
+                class="cindex__thumb"
+                loading="lazy"
+              />
+              <span class="meta num muted">{l.numero}</span>
+              <span class="cindex__label">{l.nombre}</span>
+            </a>
+          </li>
+        ))
+      }
+    </ol>
+  </div>
+</nav>
+
+<div class="transit" data-transit aria-hidden="true">
+  <div class="transit__label" data-transit-label>
+    <span class="meta num accent" data-transit-num></span>
+    <span class="transit__name" data-transit-name></span>
+    <span class="gold-rule transit__rule" data-transit-rule></span>
+  </div>
+</div>
+
+<style>
+  /* Odómetro: una columna 0–9 que se desplaza dentro de una ventana de 1em */
+  .odo {
+    /* Prefijo y ventana alineados arriba: un inline-block con overflow toma la
+       línea base de su borde inferior y el dígito quedaría subido */
+    display: inline-flex;
+    align-items: flex-start;
+    line-height: 1;
+  }
+  .odo__win {
+    display: inline-block;
+    block-size: 1em;
+    line-height: 1;
+    overflow: clip;
+  }
+  .odo__col {
+    display: flex;
+    flex-direction: column;
+  }
+  .odo__col > span {
+    block-size: 1em;
+    line-height: 1;
+  }
+
+  /* Telón del cambio de escena entre líneas (motion.ts, setupScenes) */
+  .transit {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-scene);
+    display: grid;
+    place-items: center;
+    background: var(--color-bg);
+    clip-path: inset(100% 0% 0% 0%);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .transit__label {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-3);
+  }
+  .transit__rule {
+    inline-size: 4rem;
+    transform-origin: center;
+  }
+  .transit__name {
+    font-size: var(--fs-h2);
+    font-weight: var(--fw-light);
+    letter-spacing: var(--tracking-display);
+    line-height: var(--lh-display);
+  }
+  .cindex {
+    position: fixed;
+    inset-inline: 0;
+    inset-block-end: 0;
+    z-index: var(--z-nav);
+    padding-block-end: env(safe-area-inset-bottom, 0px);
+    background: var(--color-bg);
+    border-block-start: var(--hairline) solid var(--color-line);
+    transition:
+      transform var(--dur-base) var(--ease-out),
+      opacity var(--dur-base) var(--ease-out);
+  }
+  .cindex[data-hidden] {
+    transform: translateY(100%);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .cindex__inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-5);
+    min-block-size: var(--bar-h);
+    padding-inline: max(var(--grid-margin), env(safe-area-inset-left, 0px))
+      max(var(--grid-margin), env(safe-area-inset-right, 0px));
+  }
+  .cindex__inner > * {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  .cindex__now {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-4);
+    min-inline-size: 0;
+  }
+  .cindex__name {
+    font-weight: var(--fw-regular);
+  }
+
+  .cindex__toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-block-size: max(var(--target), 2.75rem);
+    padding-inline: var(--space-4);
+    border: var(--hairline) solid var(--color-line);
+    anchor-name: --cindex-toggle;
+    touch-action: manipulation;
+  }
+  .cindex__toggle:active {
+    transform: scale(var(--press-scale));
+  }
+
+  /* Colapsado: popover anclado sobre el botón */
+  .cindex__list {
+    position: fixed;
+    inset: auto;
+    inset-inline-end: var(--grid-margin);
+    inset-block-end: calc(var(--bar-h) + var(--space-2) + env(safe-area-inset-bottom, 0px));
+    inline-size: min(calc(100dvw - 2 * var(--grid-margin)), 22rem);
+    max-block-size: calc(100dvh - var(--bar-h) - var(--space-8));
+    margin: 0;
+    padding: var(--space-2);
+    overflow: auto;
+    background: var(--color-bg-2);
+    color: var(--color-fg);
+    border: var(--hairline) solid var(--color-line);
+    opacity: 0;
+    transform: translateY(var(--space-2));
+    transition:
+      opacity var(--dur-fast) var(--ease-out),
+      transform var(--dur-fast) var(--ease-out),
+      display var(--dur-fast) allow-discrete,
+      overlay var(--dur-fast) allow-discrete;
+    transform-origin: bottom right;
+  }
+  .cindex__list:is(:popover-open, .\:popover-open) {
+    opacity: 1;
+    transform: none;
+  }
+  @starting-style {
+    .cindex__list:is(:popover-open, .\:popover-open) {
+      opacity: 0;
+      transform: translateY(var(--space-2));
+    }
+  }
+  .cindex__list::backdrop {
+    background: transparent;
+  }
+
+  .cindex__link {
+    display: grid;
+    grid-template-columns: var(--thumb) auto 1fr;
+    align-items: center;
+    gap: var(--space-4);
+    min-block-size: max(var(--target), 2.75rem);
+    padding: var(--space-2);
+    white-space: nowrap;
+  }
+  .cindex__thumb {
+    inline-size: var(--thumb);
+    block-size: var(--thumb);
+    object-fit: cover;
+    opacity: 0.7;
+    transition: opacity var(--dur-fast) ease;
+  }
+  .cindex__label {
+    position: relative;
+    justify-self: start;
+    padding-block: var(--space-1);
+  }
+  .cindex__label::after {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: 0;
+    block-size: var(--hairline);
+    background: var(--color-accent);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform var(--dur-base) var(--ease-out);
+  }
+  .cindex__link[aria-current='true'] .cindex__label::after {
+    transform: scaleX(1);
+  }
+  .cindex__link[aria-current='true'] .cindex__thumb {
+    opacity: 1;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .cindex__link:hover .cindex__thumb {
+      opacity: 1;
+    }
+  }
+
+  /* Ancho: la lista entra en la barra */
+  .cindex.is-wide .cindex__toggle {
+    display: none;
+  }
+  .cindex.is-wide .cindex__now {
+    display: none;
+  }
+  .cindex.is-wide .cindex__inner {
+    justify-content: center;
+  }
+  .cindex.is-wide .cindex__list {
+    position: static;
+    display: flex;
+    gap: var(--space-2);
+    inline-size: auto;
+    max-inline-size: none;
+    max-block-size: none;
+    padding: 0;
+    overflow: visible;
+    background: transparent;
+    border: 0;
+    opacity: 1;
+    transform: none;
+  }
+  .cindex.is-wide .cindex__link {
+    padding-inline: var(--space-2) var(--space-3);
+  }
+  .cindex.is-measuring * {
+    transition: none !important;
+  }
+
+  @media (forced-colors: active) {
+    .cindex__link[aria-current='true'] .cindex__label::after {
+      background: CanvasText;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .cindex,
+    .cindex__list,
+    .cindex__label::after {
+      transition-duration: var(--dur-fast);
+      transform: none;
+    }
+    .cindex__link[aria-current='true'] .cindex__label::after {
+      transform: none;
+    }
+    .cindex__label::after {
+      transform: scaleX(0);
+    }
+  }
+</style>
+
+<script>
+  import { initOdo, rollTo } from '../scripts/odometer';
+  const nav = document.querySelector<HTMLElement>('[data-cindex]')!;
+  const row = nav.querySelector<HTMLElement>('[data-cindex-row]')!;
+  const list = nav.querySelector<HTMLElement>('#cindex-list')!;
+  const links = [...nav.querySelectorAll<HTMLAnchorElement>('[data-cindex-link]')];
+  const num = nav.querySelector<HTMLElement>('[data-cindex-num]')!;
+  const name = nav.querySelector<HTMLElement>('[data-cindex-name]')!;
+  initOdo(num);
+
+  // ── Diseño: inline si la fila cabe, popover si no (sin breakpoint fijo) ──
+  const measure = () => {
+    const wasOpen = list.matches(':popover-open');
+    nav.classList.add('is-measuring', 'is-wide');
+    const fits = row.scrollWidth <= row.clientWidth;
+    nav.classList.toggle('is-wide', fits);
+    if (fits) list.removeAttribute('popover');
+    else if (!list.hasAttribute('popover')) list.setAttribute('popover', 'auto');
+    if (!fits && wasOpen && !list.matches(':popover-open')) list.showPopover();
+    requestAnimationFrame(() => nav.classList.remove('is-measuring'));
+  };
+  let lastW = 0;
+  new ResizeObserver(([e]) => {
+    const w = e?.contentRect.width ?? 0;
+    if (w === lastW) return;
+    lastW = w;
+    measure();
+  }).observe(row);
+  document.fonts.ready.then(measure);
+
+  // Cerrar el popover al elegir una línea
+  links.forEach((a) =>
+    a.addEventListener('click', () => {
+      if (list.matches(':popover-open')) list.hidePopover();
+    }),
+  );
+
+  // ── Visible solo después de la intro ───────────────────────────────
+  const intro = document.querySelector('[data-intro]');
+  const cierre = document.querySelector('[data-cierre]');
+  const setHidden = (h: boolean) => {
+    nav.toggleAttribute('data-hidden', h);
+    nav.inert = h;
+  };
+  if (intro) {
+    let introVisible = true;
+    let cierreVisible = false;
+    const update = () => setHidden(introVisible || cierreVisible);
+    new IntersectionObserver(([e]) => {
+      introVisible = !!e && e.isIntersecting;
+      update();
+    }, { rootMargin: '0px 0px -40% 0px' }).observe(intro);
+    if (cierre)
+      new IntersectionObserver(([e]) => {
+        cierreVisible = !!e && e.isIntersecting;
+        update();
+      }, { rootMargin: '0px 0px -30% 0px' }).observe(cierre);
+  }
+
+  // ── Línea activa ──────────────────────────────────────────────────
+  const chapters = [...document.querySelectorAll<HTMLElement>('[data-chapter]')];
+  const setActive = (n: string) => {
+    links.forEach((a) => a.setAttribute('aria-current', String(a.dataset.cindexLink === n)));
+    const link = links.find((a) => a.dataset.cindexLink === n);
+    rollTo(num, n);
+    name.textContent = link?.querySelector('.cindex__label')?.textContent ?? '';
+  };
+  const io = new IntersectionObserver(
+    (entries) => {
+      for (const e of entries) {
+        if (e.isIntersecting) setActive((e.target as HTMLElement).dataset.chapter!);
+      }
+    },
+    { rootMargin: '-50% 0px -50% 0px' },
+  );
+  chapters.forEach((c) => io.observe(c));
+</script>

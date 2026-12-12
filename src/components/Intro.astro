@@ -1,0 +1,251 @@
+---
+// Intro "Ecosistema Esencial", con capas como en el PSD:
+//   negro → "Ecosistema" → cala recortada → "Esencial" + UI.
+// La cala es la imagen LCP. Su versión desenfocada sirve para la entrada
+// (crossfade). Entrada y parallax: src/scripts/motion.ts.
+// Debajo, el índice de las 6 líneas.
+import { Image } from 'astro:assets';
+import CoverPicture from './CoverPicture.astro';
+import CtaWhatsApp from './CtaWhatsApp.astro';
+import { lineas } from '../data/lineas';
+import { portada, intro, logoTimaran } from '../data/imagenes';
+import { site } from '../data/site';
+---
+
+<section class="intro" data-intro aria-labelledby="intro-titulo">
+  <div class="intro__hero" data-intro-hero>
+    <div class="intro__cala" data-intro-cala aria-hidden="true">
+      <CoverPicture src={intro.calaBlur} pos={intro.pos} posMovil={intro.posMovil} quality={92} eager class="intro__cala-blur" />
+      <CoverPicture src={intro.cala} pos={intro.pos} posMovil={intro.posMovil} quality={92} priority class="intro__cala-sharp" />
+    </div>
+
+    <div class="intro__top" data-intro-fade>
+      <span class="meta">©{site.anio}</span>
+      <span class="meta intro__lema">{site.lema}</span>
+    </div>
+
+    <h1 id="intro-titulo" class="intro__title" aria-label="Ecosistema Esencial">
+      <span class="intro__w1" data-intro-word><span class="intro__line" data-intro-line>Ecosistema</span></span>
+      <span class="gold-rule intro__rule1" data-intro-rule aria-hidden="true"></span>
+      <span class="intro__w2" data-intro-word><span class="intro__line" data-intro-line>Esencial</span></span>
+      <span class="gold-rule intro__rule2" data-intro-rule aria-hidden="true"></span>
+    </h1>
+
+    <p class="intro__desc" data-intro-word>{site.descripcion}</p>
+
+    <div class="intro__bottom" data-intro-fade>
+      <Image src={logoTimaran} alt={site.marca} width={140} densities={[1, 2]} class="intro__logo" />
+      <CtaWhatsApp texto={site.whatsappGeneral} variant="line" label="Cotizar" />
+    </div>
+  </div>
+
+  <nav class="intro__lineas container" aria-labelledby="intro-lineas">
+    <h2 id="intro-lineas" class="h3">Seis líneas</h2>
+    <ol class="lcards">
+      {
+        lineas.map((l) => (
+          <li>
+            <a class="lcard" href={`#${l.id}`}>
+              <span class="lcard__media">
+                <Image
+                  src={portada(l.id).src}
+                  alt=""
+                  widths={[400, 800]}
+                  sizes="(min-width: 64em) 30vw, 40vw"
+                  class="lcard__img"
+                  style={`object-position: ${portada(l.id).pos}`}
+                />
+              </span>
+              <span class="meta num accent">{l.numero}</span>
+              <span class="lcard__name">{l.nombre}</span>
+              <span class="meta muted lcard__cat">{l.categoria}</span>
+            </a>
+          </li>
+        ))
+      }
+    </ol>
+  </nav>
+</section>
+
+<style>
+  .intro__hero {
+    position: relative;
+    display: grid;
+    grid-template-rows: auto 1fr auto auto auto;
+    min-block-size: var(--cover-h);
+    padding-inline: var(--grid-margin);
+    overflow: clip;
+    isolation: isolate;
+  }
+  /* Capas. El h1 no crea contexto de apilamiento, así cada palabra queda en
+     su propio plano respecto a la cala (el contexto es .intro__hero). */
+  .intro__w1 {
+    position: relative;
+    z-index: var(--z-hero-back);
+  }
+  .intro__w1,
+  .intro__w2 {
+    display: block;
+    /* Máscara de la entrada por líneas */
+    overflow: clip;
+  }
+  .intro__line {
+    display: block;
+  }
+  .intro__cala {
+    position: absolute;
+    inset: 0;
+    z-index: var(--z-hero-subject);
+    pointer-events: none;
+    /* La base del tallo se funde con el negro: el texto inferior siempre
+       queda sobre negro. */
+    mask-image: linear-gradient(to top, transparent 12%, var(--color-bg) 55%);
+  }
+  .intro__cala :global(.intro__cala-blur) {
+    opacity: 0;
+  }
+
+  /* Estados iniciales de la entrada (solo con movimiento; el script los suelta) */
+  :global(.js-motion) .intro__line {
+    transform: translateY(105%);
+  }
+  :global(.js-motion) .intro__cala :global(.intro__cala-sharp),
+  :global(.js-motion) [data-intro-fade] {
+    opacity: 0;
+  }
+  :global(.js-motion) [data-intro-rule] {
+    transform: scaleX(0);
+    transform-origin: left center;
+  }
+  .intro__top,
+  .intro__w2,
+  .intro__title .gold-rule,
+  .intro__desc,
+  .intro__bottom {
+    position: relative;
+    z-index: var(--z-hero-front);
+  }
+
+  .intro__top {
+    display: flex;
+    justify-content: space-between;
+    padding-block-start: max(var(--space-5), env(safe-area-inset-top, 0px));
+  }
+  .intro__lema {
+    letter-spacing: 0.4em;
+  }
+
+  .intro__title {
+    grid-row: 3;
+    display: grid;
+    font-size: var(--fs-hero);
+    font-weight: var(--fw-regular);
+    letter-spacing: var(--tracking-hero);
+    line-height: var(--lh-display);
+  }
+  .intro__w2 {
+    justify-self: end;
+  }
+  .intro__title .gold-rule {
+    inline-size: 100%;
+    margin-block: var(--space-3) var(--space-4);
+  }
+  .intro__rule2 {
+    justify-self: end;
+  }
+  .intro__desc {
+    grid-row: 4;
+    max-inline-size: 46ch;
+  }
+
+  .intro__bottom {
+    grid-row: 5;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-5);
+    padding-block: var(--space-7) max(var(--space-5), env(safe-area-inset-bottom, 0px));
+  }
+  .intro__logo {
+    inline-size: 7rem;
+    block-size: auto;
+  }
+
+  /* Índice de líneas ---------------------------------------------- */
+  .intro__lineas {
+    display: grid;
+    gap: var(--space-7);
+    padding-block: var(--space-9) var(--space-10);
+  }
+  .lcards {
+    display: grid;
+    border-block-start: var(--hairline) solid var(--color-line);
+  }
+  .lcard {
+    display: grid;
+    grid-template-columns: 4.5rem auto 1fr;
+    grid-template-areas: 'media num name' 'media num cat';
+    align-items: center;
+    column-gap: var(--space-4);
+    padding-block: var(--space-4);
+    border-block-end: var(--hairline) solid var(--color-line);
+  }
+  .lcard__media {
+    grid-area: media;
+    aspect-ratio: 1;
+    overflow: hidden;
+  }
+  .lcard__img {
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+    transition: transform var(--dur-slow) var(--ease-out);
+  }
+  .lcard > .num {
+    grid-area: num;
+    align-self: start;
+    padding-block-start: var(--space-1);
+  }
+  .lcard__name {
+    grid-area: name;
+    align-self: end;
+    font-size: var(--fs-h3);
+    font-weight: var(--fw-light);
+    letter-spacing: var(--tracking-display);
+    line-height: 1.1;
+  }
+  .lcard__cat {
+    grid-area: cat;
+    align-self: start;
+  }
+
+  @media (min-width: 40em) {
+    .lcards {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: var(--grid-gap);
+      border: 0;
+      row-gap: var(--space-8);
+    }
+    .lcard {
+      grid-template-columns: auto 1fr;
+      grid-template-areas: 'media media' 'num name' 'num cat';
+      row-gap: var(--space-2);
+      padding: 0;
+      border: 0;
+    }
+    .lcard__media {
+      aspect-ratio: 4 / 3;
+      margin-block-end: var(--space-3);
+    }
+  }
+  @media (min-width: 64em) {
+    .lcards {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .lcard:hover .lcard__img {
+      transform: scale(1.03);
+    }
+  }
+</style>
