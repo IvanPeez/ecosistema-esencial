@@ -7,7 +7,6 @@
 // Las animaciones (velo, wipe) están en src/scripts/motion.ts.
 import { Image } from 'astro:assets';
 import CoverPicture from './CoverPicture.astro';
-import CtaWhatsApp from './CtaWhatsApp.astro';
 import type { Linea } from '../data/lineas';
 import { portada as getPortada, logoTimaran } from '../data/imagenes';
 import { site } from '../data/site';
@@ -60,7 +59,7 @@ const headingId = `${linea.id}-titulo`;
   <div class="cover__bottom">
     <span class="meta cover__id">Línea {linea.numero} · {linea.nombre}</span>
     <span class="meta cover__lema">{site.lema}</span>
-    <CtaWhatsApp texto={linea.whatsapp} variant="text" label="Cotizar" />
+    <!-- Sin "Cotizar" aquí: el capítulo cierra con su bloque de cotización (mismo mensaje). -->
   </div>
 </header>
 
@@ -209,6 +208,12 @@ const headingId = `${linea.id}-titulo`;
   .cover__top {
     grid-area: top;
     padding-block-start: max(var(--space-5), env(safe-area-inset-top, 0px));
+  }
+  .cover__top {
+    transition: opacity var(--dur-base) var(--ease-out);
+  }
+  :global(html[data-con-barra]) .cover__top {
+    opacity: 0;
   }
   .cover__logo {
     inline-size: 4.5rem;

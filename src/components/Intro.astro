@@ -20,7 +20,6 @@ import { site } from '../data/site';
     </div>
 
     <div class="intro__top" data-intro-fade>
-      <span class="meta">©{site.anio}</span>
       <span class="meta intro__lema">{site.lema}</span>
     </div>
 
@@ -128,11 +127,18 @@ import { site } from '../data/site';
 
   .intro__top {
     display: flex;
-    justify-content: space-between;
+    /* A la izquierda queda el logo de la barra (BarraWeb.astro). */
+    justify-content: flex-end;
     padding-block-start: max(var(--space-5), env(safe-area-inset-top, 0px));
   }
   .intro__lema {
     letter-spacing: 0.4em;
+  }
+  /* En móvil no cabe junto al logo; el lema sale también en cada portada. */
+  @media (max-width: 39.99em) {
+    .intro__lema {
+      visibility: hidden;
+    }
   }
 
   .intro__title {

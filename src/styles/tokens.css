@@ -81,6 +81,7 @@
 
   /* Componentes */
   --bar-h: 3.5rem; /* índice de capítulos fijo */
+  --barra-web-h: 4rem; /* barra superior con el logo */
   --thumb: 2.5rem; /* miniatura del índice */
   --target: 24px; /* tamaño mínimo de control (WCAG 2.5.8) */
   --cover-h: 100svh;

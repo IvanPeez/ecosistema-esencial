@@ -1,5 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
+import BarraWeb from '../components/BarraWeb.astro';
 import Intro from '../components/Intro.astro';
 import LineChapter from '../components/LineChapter.astro';
 import ChapterIndex from '../components/ChapterIndex.astro';
@@ -25,6 +26,7 @@ const lcp = await getImage({ src: intro.cala, widths: lcpWidths, format: 'avif',
     fetchpriority="high"
   />
   <a class="skip meta" href="#difusores">Ir a las líneas</a>
+  <BarraWeb />
   <main>
     <Intro />
     {lineas.map((l) => <LineChapter linea={l} />)}

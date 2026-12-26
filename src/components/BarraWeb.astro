@@ -1,0 +1,66 @@
+---
+// Barra superior con el logo, que lleva a la página principal de TimaranWeb. Transparente sobre la
+// intro; después, sólida: se esconde al bajar, para no tapar las portadas, y vuelve al subir.
+// La ruta es relativa porque la web se sirve en / (Vercel) o en /TimaranWeb/ (GitHub Pages).
+import LogoTimaran from './LogoTimaran.astro';
+---
+
+<header class="barra-web" data-barra-web>
+  <a class="barra-web__logo" href="../" aria-label="Distribuciones Timarán, ir a la página principal"><LogoTimaran /></a>
+</header>
+
+<script>
+  const barra = document.querySelector<HTMLElement>('[data-barra-web]')!;
+  let previo = window.scrollY;
+  const mover = () => {
+    const y = Math.max(0, window.scrollY);
+    const arriba = y < 24;
+    // Un temblor de pocos píxeles no cuenta como cambio de sentido.
+    if (!arriba && Math.abs(y - previo) < 6) return;
+    barra.toggleAttribute('data-oculta', !arriba && y > previo);
+    barra.toggleAttribute('data-solida', !arriba);
+    // Las portadas llevan su logo arriba: se aparta mientras está la barra.
+    document.documentElement.toggleAttribute('data-con-barra', !arriba && y < previo);
+    previo = y;
+  };
+  window.addEventListener('scroll', mover, { passive: true });
+</script>
+
+<style>
+  .barra-web {
+    position: fixed;
+    inset-block-start: 0;
+    inset-inline: 0;
+    z-index: var(--z-nav);
+    display: flex;
+    align-items: center;
+    block-size: calc(var(--barra-web-h) + env(safe-area-inset-top, 0px));
+    padding-block-start: env(safe-area-inset-top, 0px);
+    padding-inline: max(var(--grid-margin), env(safe-area-inset-left, 0px));
+    border-block-end: var(--hairline) solid transparent;
+    pointer-events: none;
+    transition:
+      transform var(--dur-base) var(--ease-out),
+      background-color var(--dur-base) var(--ease-out);
+  }
+  .barra-web[data-solida] {
+    background: var(--color-bg);
+    border-color: var(--color-line);
+    pointer-events: auto;
+  }
+  .barra-web[data-oculta]:not(:focus-within) {
+    transform: translateY(-101%);
+  }
+  .barra-web__logo {
+    display: flex;
+    align-items: center;
+    min-block-size: 2.75rem;
+    color: var(--color-fg);
+    pointer-events: auto;
+  }
+  .barra-web__logo :global(svg) {
+    display: block;
+    inline-size: auto;
+    block-size: 2.25rem;
+  }
+</style>

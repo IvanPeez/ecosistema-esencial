@@ -1,7 +1,8 @@
 ---
-// Cierre / contacto: "Consume más esencia", CTA dorado y datos de contacto.
+// Cierre / contacto: "Consume más esencia" y datos de contacto. Sin botón de
+// cotizar: justo antes cierra el último capítulo con el suyo, y el WhatsApp
+// sigue a mano en los datos de contacto.
 import { Image } from 'astro:assets';
-import CtaWhatsApp from './CtaWhatsApp.astro';
 import { logoTimaran } from '../data/imagenes';
 import { site } from '../data/site';
 ---
@@ -10,7 +11,6 @@ import { site } from '../data/site';
   <div class="container cierre__inner">
     <h2 id="cierre-titulo" class="cierre__title">{site.lema}</h2>
     <span class="gold-rule cierre__rule" aria-hidden="true"></span>
-    <CtaWhatsApp texto={site.whatsappGeneral} variant="solid" size="lg" label="Cotizar por WhatsApp" />
 
     <dl class="cierre__datos">
       <div>
